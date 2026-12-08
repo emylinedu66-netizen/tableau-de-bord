@@ -270,7 +270,7 @@ function banners() {
   if (backup.status === 'prompt') {
     out.push(`<div class="banner warn"><div class="txt">💾 La sauvegarde automatique dans votre dossier attend votre accord (Windows le redemande parfois au démarrage).</div>
       <button type="button" class="btn yellow sm" data-act="backup-reactivate">Réactiver</button></div>`);
-  } else if (backup.status === 'none' && !meta.backupSetupDismissed) {
+  } else if (false && backup.status === 'none' && !meta.backupSetupDismissed) {
     out.push(`<div class="banner"><div class="txt">💾 Choisissez un dossier sur votre ordinateur pour que l’appli y garde automatiquement une copie de sauvegarde.</div>
       <button type="button" class="btn blue sm" data-act="backup-choose">Choisir le dossier</button>
       <button type="button" class="btn ghost sm" data-act="dismiss-backup-setup">Plus tard</button></div>`);

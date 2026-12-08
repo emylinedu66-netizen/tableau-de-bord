@@ -1,6 +1,6 @@
 /* Service worker : met l'appli en cache pour qu'elle marche sans internet.
    Il ne voit jamais vos données (elles sont dans le stockage local de l'appareil). */
-const CACHE = 'tableau-de-bord-v1';
+const CACHE = 'tableau-de-bord-v2';
 const ASSETS = [
   './',
   './index.html',
