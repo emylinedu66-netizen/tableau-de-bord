@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mon tableau de bord</title>
+  <meta name="description" content="Tableau de bord personnel : tâches, habitudes, objectifs, agenda. Fonctionne hors ligne, données gardées sur l'appareil.">
+  <meta name="theme-color" content="#FBF3E4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mon tableau">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="stripes" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <div class="layout">
+    <nav class="nav" id="nav" aria-label="Sections"></nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <div id="save-status" class="save-status" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="modal" class="modal"></dialog>
+  <input type="file" id="file-json" accept=".json,application/json" hidden>
+  <input type="file" id="file-ics" accept=".ics,text/calendar" hidden>
+  <script src="app.js"></script>
+</body>
+</html>
