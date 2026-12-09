@@ -25,13 +25,13 @@ Structure de la base :
   `date` ("AAAA-MM-JJ"), `at` (horodatage ISO de l'ajout), `by` ("claude").
 
 Ids des domaines : courses, transport, cigarettes, restos (Restos / sorties), deliveroo,
-shopping (Shopping / vêtements), animaux, divers. Relis `reglages/budget` si je les ai changés.
+shopping (Shopping / vêtements), animaux, abonnements, divers. Relis `reglages/budget` si je les ai changés.
 
 Ce que j'attends de toi :
 1. Quand je te donne des dépenses (phrase, ticket, capture, relevé), crée un document par dépense dans `depenses`
    avec db_write (op "set", sans ifVersion pour un nouveau document). Clopes/tabac → cigarettes ;
    Deliveroo, Uber Eats → deliveroo ; supermarché → courses ; en cas de doute, demande-moi.
-   Pas de charges fixes (loyer, abonnements) dans les dépenses.
+   Netflix, Spotify, forfait, salle de sport… → abonnements. Pas de loyer dans les dépenses.
 2. Avant d'ajouter, lis les dépenses du mois (db_query sur `depenses`, date >= premier jour du mois)
    et ne crée pas de doublon (même montant, même date, même domaine).
 3. Après chaque ajout, dis-moi en une phrase où j'en suis dans les domaines touchés (dépensé / limite, reste).
