@@ -210,8 +210,8 @@ function renderMois(){
   }else{
     h+=`<div class="lab">Dépensé ce mois</div><div class="big serif">${money(total)}</div><div class="pace">Fixe tes limites dans Réglages pour voir ce qu'il te reste.</div>`;
   }
-  const base=inTot>0?inTot:inc;
-  if(base>0){const m=base-fixed-lim;h+=`<div class="marge"><div>${inTot>0?'Rentrées du mois':'Revenus prévus'}<span>${money(base)}</span></div><div>Limites<span>− ${money(lim)}</span></div><div>Charges fixes<span>− ${money(fixed)}</span></div><div>${m>=0?'Marge prévue':'Manque prévu'}<span style="${m<0?'color:var(--red)':''}">${money(m)}</span></div></div>`}
+  const hasSal=ins.some(r=>r.kind==='salaire'),base=(hasSal?0:inc)+inTot;
+  if(base>0){const m=base-fixed-lim;h+=`<div class="marge"><div>${hasSal?'Rentrées du mois':inTot>0?'Salaire prévu + rentrées':'Salaire prévu'}<span>${money(base)}</span></div><div>Limites<span>− ${money(lim)}</span></div><div>Charges fixes<span>− ${money(fixed)}</span></div><div>${m>=0?'Marge prévue':'Manque prévu'}<span style="${m<0?'color:var(--red)':''}">${money(m)}</span></div></div>`}
   h+=`</div><div class="ai">${sampler?'<button id="m-point">Faire le point avec Claude</button>':''}<button id="m-copy">Copier le résumé du mois</button></div><div class="ai-out hide" id="m-out" aria-live="polite"></div><h2 class="serif">Par domaine</h2>`;
   h+=cats().map(c=>{
     const s=sums[c.id]||0,l=+c.limit||0;
