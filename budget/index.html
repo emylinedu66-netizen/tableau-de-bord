@@ -116,6 +116,10 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 4px}
 .acct .sub{font-size:14px;color:var(--mute)}
 .acct .amt{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
 .set[data-t=a]{grid-template-columns:minmax(0,1fr) 6.5em auto 44px}
+.set[data-t=a] .sd{grid-column:1/-2;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.set[data-t=a] .sd input{flex:1}
+.ep-tot{font-size:15px;color:var(--mute);margin:-2px 0 4px}
+.ep-tot strong{color:var(--ink)}
 .set label.bq{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);white-space:nowrap;margin:0}
 .set label.bq input{width:20px;height:20px}
 .hide{display:none!important}
@@ -191,12 +195,13 @@ const monthName=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1).toLocaleDateStri
 const dayName=s=>new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 const num=v=>{const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?Math.round(n*100)/100:NaN};
 
-let sampler=null,pointText='',pointYm='',db=null,cfg=null,cfgVer=0,exps=[],ins=[],eps=[],unsubE=null,sens='versement',unsubI=null,mode='dep',kind=null,ym=ymOf(today()),view='mois',unsubM=null,editing=null,sel=null,loaded=false;
+let sampler=null,pointText='',pointYm='',db=null,cfg=null,cfgVer=0,exps=[],ins=[],eps=[],epAll=[],unsubE=null,sens='versement',unsubI=null,mode='dep',kind=null,ym=ymOf(today()),view='mois',unsubM=null,editing=null,sel=null,loaded=false;
 
 const cats=()=>Array.isArray(cfg?.categories)?cfg.categories:[];
 const KINDS=[['salaire','Salaire'],['remboursement','Remboursement'],['virement','Virement reçu'],['autre','Autre']];
 const accs=()=>Array.isArray(cfg?.comptes)?cfg.comptes:[];
 const accOf=(id,nm)=>accs().find(a=>a.id===id)||{id,name:nm||'Compte',bloque:false,mensuel:0};
+function soldeOf(a){if(!a.soldeDate&&!a.solde)return null;let v=+a.solde||0;for(const e of epAll)if(e.compte===a.id&&e.date>(a.soldeDate||''))v+=e.sens==='retrait'?-e.amount:e.amount;return Math.round(v*100)/100}
 function epCalc(){const per={};let out=0;for(const a of accs())per[a.id]={a,v:0,r:0};for(const e of eps){const k=e.compte;per[k]=per[k]||{a:accOf(k,e.compteName),v:0,r:0};if(e.sens==='retrait'){per[k].r+=e.amount;out+=e.amount}else per[k].v+=e.amount}let plan=0;for(const k in per){const x=per[k];x.prevu=Math.max(x.v,+x.a.mensuel||0);plan+=x.prevu}return{per,plan,out,net:plan-out}}
 const kindName=k=>(KINDS.find(x=>x[0]===k)||KINDS[3])[1];
 const catOf=id=>cats().find(c=>c.id===id)||cats().find(c=>c.id==='divers')||{id:'?',name:'Autre'};
@@ -238,7 +243,7 @@ function renderMois(){
     ${l?`<div class="gauge" aria-hidden="true"><i class="${s>l?'over':''}" style="width:${Math.min(100,s/l*100)}%"></i>${isNow?`<b style="left:${pct}%"></b>`:''}</div>`:''}
     <div class="st ${cls}">${st}</div></button>`}).join('');
   const ek=Object.values(ep.per).filter(x=>x.v||x.r||x.a.mensuel||accs().includes(x.a));
-  if(ek.length){h+=`<h2 class="serif">Épargne</h2>`+ek.map(x=>`<div class="acct"><div><div class="nm">${esc(x.a.name)}</div><div class="sub">${x.a.bloque?'Bloqué':'Disponible'}${x.a.mensuel?` · prévu ${money(+x.a.mensuel)} / mois`:''}${x.r?` · retiré ${money(x.r)}`:''}</div></div><div class="amt">${x.v?money(x.v)+' versés':x.a.mensuel&&isNow?'à venir':'0 €'}</div></div>`).join('')+'<p class="note">L\'épargne sort de ton compte courant mais reste à toi : elle compte dans ta marge, pas dans tes limites.</p>'}
+  if(ek.length){const sl=accs().map(soldeOf).filter(v=>v!==null),st=sl.reduce((a,v)=>a+v,0);h+=`<h2 class="serif">Épargne</h2>${sl.length?`<div class="ep-tot">De côté au total : <strong>${money(st)}</strong></div>`:''}`+ek.map(x=>{const so=soldeOf(x.a);return `<div class="acct"><div><div class="nm">${esc(x.a.name)}</div><div class="sub">${so!==null?`Solde ${money(so)} · `:''}${x.a.bloque?'Bloqué':'Disponible'}${x.a.mensuel?` · prévu ${money(+x.a.mensuel)} / mois`:''}${x.r?` · retiré ${money(x.r)}`:''}</div></div><div class="amt">${x.v?money(x.v)+' versés':x.a.mensuel&&isNow?'à venir':'0 €'}</div></div>`}).join('')+'<p class="note">L\'épargne sort de ton compte courant mais reste à toi : elle compte dans ta marge, pas dans tes limites.</p>'}
   if(isNow&&lim>0)h+='<p class="note">Le petit trait vertical marque où on en est dans le mois : si la barre le dépasse, tu dépenses plus vite que prévu.</p>';
   el.innerHTML=h;
   const o=$('#m-out');if(pointText&&pointYm===ym){o.textContent=pointText;o.classList.remove('hide')}
@@ -252,7 +257,7 @@ function summary(){
   t+=cats().map(c=>`- ${c.name} : ${eur.format(sums[c.id]||0)}${c.limit?` / ${eur.format(c.limit)}`:' (pas de limite)'}`).join('\n');
   if(cfg?.income)t+=`\n\nRevenus : ${eur.format(cfg.income)} · Charges fixes : ${eur.format((cfg.fixed||[]).reduce((a,f)=>a+f.amount,0))}`;
   if(cfg?.fixed?.length)t+='\nCharges fixes : '+cfg.fixed.map(f=>`${f.name} ${eur.format(f.amount)}`).join(', ');
-  if(eps.length||accs().length){const ep=epCalc();t+=`\n\nÉpargne du mois : ${eur.format(ep.net)}`+Object.values(ep.per).map(x=>`\n- ${x.a.name} (${x.a.bloque?'bloqué':'disponible'}) : versé ${eur.format(x.v)}${x.a.mensuel?` / prévu ${eur.format(x.a.mensuel)}`:''}${x.r?`, retiré ${eur.format(x.r)}`:''}`).join('')}
+  if(eps.length||accs().length){const ep=epCalc();t+=`\n\nÉpargne du mois : ${eur.format(ep.net)}`+Object.values(ep.per).map(x=>`\n- ${x.a.name} (${x.a.bloque?'bloqué':'disponible'}${soldeOf(x.a)!==null?', solde '+eur.format(soldeOf(x.a)):''}) : versé ${eur.format(x.v)}${x.a.mensuel?` / prévu ${eur.format(x.a.mensuel)}`:''}${x.r?`, retiré ${eur.format(x.r)}`:''}`).join('')}
   if(ins.length)t+='\n\nRentrées d\'argent ('+eur.format(ins.reduce((a,r)=>a+r.amount,0))+') :\n'+ins.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>`${r.date} · ${kindName(r.kind)}${r.cat?' ('+catOf(r.cat).name+')':''} · +${eur.format(r.amount)}${r.note?' · '+r.note:''}`).join('\n');
   t+='\n\nDétail des dépenses :\n'+exps.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`${e.date} · ${catOf(e.cat).name} · ${eur.format(e.amount)}${e.note?' · '+e.note:''}`).join('\n');
   return t;
@@ -352,7 +357,7 @@ function renderReg(){
   <button class="lnk" id="r-addf">+ Ajouter une charge fixe</button>
   <h2 class="serif">Comptes épargne</h2>
   <p class="note">Livret A, PEL, PEA, assurance vie… Indique le virement permanent prévu chaque mois (0 si tu verses quand tu veux) et coche « Bloqué » si tu ne peux pas retirer librement.</p>
-  <div id="r-acc">${accs().map(k=>rowHtml('a',k.id,k.name,k.mensuel,k.bloque)).join('')}</div>
+  <div id="r-acc">${accs().map(k=>rowHtml('a',k.id,k.name,k.mensuel,k.bloque,soldeOf(k))).join('')}</div>
   <button class="lnk" id="r-adda">+ Ajouter un compte épargne</button>
   <h2 class="serif">Revenus du mois</h2>
   <input class="f" id="r-inc" inputmode="decimal" placeholder="Ex. 1 800" value="${c.income?esc(String(c.income).replace('.',',')):''}" aria-label="Revenus mensuels en euros">
@@ -364,18 +369,19 @@ function renderReg(){
   $('#r-addf').onclick=()=>$('#r-fix').insertAdjacentHTML('beforeend',rowHtml('f','',''));
   $('#r-save').onclick=saveReg;
 }
-function rowHtml(t,id,name,val,bq){
-  return `<div class="set" data-t="${t}" data-id="${esc(id)}"><input class="f" value="${esc(name)}" placeholder="${t==='c'?'Nom du domaine':t==='a'?'Ex. Livret A':'Ex. Loyer'}" aria-label="Nom"><input class="f" inputmode="decimal" value="${val?esc(String(val).replace('.',',')):''}" placeholder="€ / mois" aria-label="Montant par mois">${t==='a'?`<label class="bq"><input type="checkbox"${bq?' checked':''}>Bloqué</label>`:''}<button class="x" aria-label="Retirer">×</button></div>`;
+function rowHtml(t,id,name,val,bq,so){
+  return `<div class="set" data-t="${t}" data-id="${esc(id)}"><input class="f" value="${esc(name)}" placeholder="${t==='c'?'Nom du domaine':t==='a'?'Ex. Livret A':'Ex. Loyer'}" aria-label="Nom"><input class="f" inputmode="decimal" value="${val?esc(String(val).replace('.',',')):''}" placeholder="€ / mois" aria-label="Montant par mois">${t==='a'?`<label class="bq"><input type="checkbox"${bq?' checked':''}>Bloqué</label>`:''}<button class="x" aria-label="Retirer">×</button>${t==='a'?`<label class="sd">Solde aujourd'hui<input class="f" inputmode="decimal" data-so="${so??''}" value="${so!=null?esc(String(so).replace('.',',')):''}" placeholder="facultatif" aria-label="Solde aujourd'hui"></label>`:''}</div>`;
 }
 const slug=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'d';
 async function saveReg(){
   const err=$('#r-err');err.textContent='';
-  const read=sel=>[...document.querySelectorAll(sel+' .set')].map(r=>{const i=r.querySelectorAll('input');return{id:r.dataset.id,name:i[0].value.trim(),v:i[1].value.trim(),bq:!!i[2]?.checked}}).filter(r=>r.name);
+  const read=sel=>[...document.querySelectorAll(sel+' .set')].map(r=>{const i=r.querySelectorAll('input');return{id:r.dataset.id,name:i[0].value.trim(),v:i[1].value.trim(),bq:!!i[2]?.checked,so:i[3]?.value.trim()??'',so0:i[3]?.dataset.so??''}}).filter(r=>r.name);
   const used=new Set();
   const categories=read('#r-cats').map(r=>{let id=r.id||slug(r.name);while(used.has(id))id+='-2';used.add(id);const l=r.v?num(r.v):0;return{id,name:r.name,limit:isNaN(l)?0:l}});
   if(!categories.some(c=>c.id==='divers'))categories.push({id:'divers',name:'Divers',limit:0});
   const fixed=read('#r-fix').map((r,i)=>({id:r.id||'f'+Date.now().toString(36)+i,name:r.name,amount:num(r.v)||0}));
-  const comptes=read('#r-acc').map((r,i)=>({id:r.id||'a'+Date.now().toString(36)+i,name:r.name,mensuel:num(r.v)||0,bloque:r.bq}));
+  const comptes=read('#r-acc').map((r,i)=>{const old=accs().find(a=>a.id===r.id)||{},o={id:r.id||'a'+Date.now().toString(36)+i,name:r.name,mensuel:num(r.v)||0,bloque:r.bq};
+    const n=r.so?num(r.so):NaN;if(r.so&&!isNaN(n)&&String(n)!==String(r.so0)){o.solde=n;o.soldeDate=today()}else if(old.soldeDate||old.solde){o.solde=old.solde||0;o.soldeDate=old.soldeDate||''}return o});
   const inc=$('#r-inc').value.trim()?num($('#r-inc').value):0;
   if(isNaN(inc)){err.textContent='Revenus : écris un nombre, par exemple 1800.';return}
   const next={...(cfg||{}),categories,fixed,comptes,income:inc,updated:new Date().toISOString()};
@@ -538,12 +544,13 @@ renderAll();
   if(!db){status('Ouvre cette appli dans Claude, connecté·e à ton compte, pour retrouver tes dépenses.');return}
   const tm=setTimeout(()=>{if(!loaded)status('Tes réglages ne répondent pas encore. Vérifie ta connexion.')},10000);
   db.doc('reglages/budget').onSnapshot(s=>{
-    if(s.exists){const x=s.data();cfg={...x,categories:(x.categories||[]).map(c=>({id:String(c.id),name:String(c.name),limit:+c.limit||0})),fixed:(x.fixed||[]).map(f=>({id:String(f.id),name:String(f.name),amount:+f.amount||0})),comptes:(x.comptes||[]).map(a=>({id:String(a.id),name:String(a.name),mensuel:+a.mensuel||0,bloque:!!a.bloque})),income:+x.income||0}}
+    if(s.exists){const x=s.data();cfg={...x,categories:(x.categories||[]).map(c=>({id:String(c.id),name:String(c.name),limit:+c.limit||0})),fixed:(x.fixed||[]).map(f=>({id:String(f.id),name:String(f.name),amount:+f.amount||0})),comptes:(x.comptes||[]).map(a=>({id:String(a.id),name:String(a.name),mensuel:+a.mensuel||0,bloque:!!a.bloque,solde:+a.solde||0,soldeDate:String(a.soldeDate||'')})),income:+x.income||0}}
     else if(!s.metadata.fromCache)cfg=null;
     if(!s.metadata.fromCache||s.exists){loaded=true;clearTimeout(tm);status('')}
     renderAll();if(view==='reg'&&!$('#sheet').classList.contains('on')&&!document.activeElement?.closest?.('#v-reg'))renderReg();
   },()=>{clearTimeout(tm);status('Tes réglages sont injoignables pour le moment.')});
   subMonth();
+  db.collection('epargne').onSnapshot(s=>{epAll=s.docs.map(d=>{const x=d.data()||{};return{compte:String(x.compte||''),sens:x.sens==='retrait'?'retrait':'versement',amount:+x.amount||0,date:String(x.date||'')}});renderAll()},()=>{});
   try{sampler=await window.claude.use('sample')}catch(_){sampler=null}
   $('#toAi').classList.toggle('hide',!sampler);renderAll();
 })();
