@@ -112,6 +112,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 4px}
 .exp .v.ep{color:var(--mute)}
 .marge .full{grid-column:1/-1}
 .acct{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding:12px 0}
+.acct>div:first-child{flex:1}
 .acct .nm{font-weight:600}
 .acct .sub{font-size:14px;color:var(--mute)}
 .acct .amt{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
@@ -202,7 +203,7 @@ const KINDS=[['salaire','Salaire'],['remboursement','Remboursement'],['virement'
 const accs=()=>Array.isArray(cfg?.comptes)?cfg.comptes:[];
 const accOf=(id,nm)=>accs().find(a=>a.id===id)||{id,name:nm||'Compte',bloque:false,mensuel:0};
 function soldeOf(a){if(!a.soldeDate&&!a.solde)return null;let v=+a.solde||0;for(const e of epAll)if(e.compte===a.id&&e.date>(a.soldeDate||''))v+=e.sens==='retrait'?-e.amount:e.amount;return Math.round(v*100)/100}
-function epCalc(){const per={};let out=0;for(const a of accs())per[a.id]={a,v:0,r:0};for(const e of eps){const k=e.compte;per[k]=per[k]||{a:accOf(k,e.compteName),v:0,r:0};if(e.sens==='retrait'){per[k].r+=e.amount;out+=e.amount}else per[k].v+=e.amount}let plan=0;for(const k in per){const x=per[k];x.prevu=Math.max(x.v,+x.a.mensuel||0);plan+=x.prevu}return{per,plan,out,net:plan-out}}
+function epCalc(){const per={};let out=0;for(const a of accs())per[a.id]={a,v:0,r:0};for(const e of eps){const k=e.compte;per[k]=per[k]||{a:accOf(k,e.compteName),v:0,r:0};if(e.sens==='retrait'){per[k].r+=e.amount;out+=e.amount}else per[k].v+=e.amount}let plan=0;for(const k in per){const x=per[k];x.prevu=Math.max(x.v,+x.a.mensuel||0);plan+=x.prevu}return{per,plan,out,net:Math.max(0,plan-out)}}
 const kindName=k=>(KINDS.find(x=>x[0]===k)||KINDS[3])[1];
 const catOf=id=>cats().find(c=>c.id===id)||cats().find(c=>c.id==='divers')||{id:'?',name:'Autre'};
 
@@ -231,7 +232,7 @@ function renderMois(){
   }
   const hasSal=ins.some(r=>r.kind==='salaire'),base=(hasSal?0:inc)+inTot-refund;
   const ep=epCalc();
-  if(base>0){const m=base-fixed-ep.net-lim;h+=`<div class="marge"><div>${hasSal?'Rentrées du mois':inTot>0?'Salaire prévu + rentrées':'Salaire prévu'}<span>${money(base)}</span></div><div>Charges fixes<span>− ${money(fixed)}</span></div><div>Limites<span>− ${money(lim)}</span></div><div>${ep.net<0?'Épargne récupérée':'Épargne'}<span>${ep.net<0?'+ '+money(-ep.net):'− '+money(ep.net)}</span></div><div class="full">${m>=0?'Marge prévue':'Manque prévu'}<span style="${m<0?'color:var(--red)':''}">${money(m)}</span></div></div>`}
+  if(base>0){const m=base-fixed-ep.net-lim;h+=`<div class="marge"><div>${hasSal?'Rentrées du mois':inTot>0?'Salaire prévu + rentrées':'Salaire prévu'}<span>${money(base)}</span></div><div>Charges fixes<span>− ${money(fixed)}</span></div><div>Limites<span>− ${money(lim)}</span></div><div>Mis de côté<span>${ep.net?'− '+money(ep.net):'0 €'}</span></div><div class="full">${m>=0?'Marge prévue':'Manque prévu'}<span style="${m<0?'color:var(--red)':''}">${money(m)}</span></div></div>`}
   h+=`</div><div class="ai">${sampler?'<button id="m-point">Faire le point avec Claude</button>':''}<button id="m-copy">Copier le résumé du mois</button></div><div class="ai-out hide" id="m-out" aria-live="polite"></div><h2 class="serif">Par domaine</h2>`;
   h+=cats().map(c=>{
     const s=sums[c.id]||0,l=+c.limit||0;
@@ -243,7 +244,7 @@ function renderMois(){
     ${l?`<div class="gauge" aria-hidden="true"><i class="${s>l?'over':''}" style="width:${Math.min(100,s/l*100)}%"></i>${isNow?`<b style="left:${pct}%"></b>`:''}</div>`:''}
     <div class="st ${cls}">${st}</div></button>`}).join('');
   const ek=Object.values(ep.per).filter(x=>x.v||x.r||x.a.mensuel||accs().includes(x.a));
-  if(ek.length){const sl=accs().map(soldeOf).filter(v=>v!==null),st=sl.reduce((a,v)=>a+v,0);h+=`<h2 class="serif">Épargne</h2>${sl.length?`<div class="ep-tot">De côté au total : <strong>${money(st)}</strong></div>`:''}`+ek.map(x=>{const so=soldeOf(x.a);return `<div class="acct"><div><div class="nm">${esc(x.a.name)}</div><div class="sub">${so!==null?`Solde ${money(so)} · `:''}${x.a.bloque?'Bloqué':'Disponible'}${x.a.mensuel?` · prévu ${money(+x.a.mensuel)} / mois`:''}${x.r?` · retiré ${money(x.r)}`:''}</div></div><div class="amt">${x.v?money(x.v)+' versés':x.a.mensuel&&isNow?'à venir':'0 €'}</div></div>`}).join('')+'<p class="note">L\'épargne sort de ton compte courant mais reste à toi : elle compte dans ta marge, pas dans tes limites.</p>'}
+  if(ek.length){const sl=accs().map(soldeOf).filter(v=>v!==null),st=sl.reduce((a,v)=>a+v,0);h+=`<h2 class="serif">Épargne</h2>${sl.length?`<div class="ep-tot">De côté au total : <strong>${money(st)}</strong></div>`:''}`+ek.map(x=>{const so=soldeOf(x.a);return `<div class="acct"><div><div class="nm">${esc(x.a.name)}</div><div class="sub">${accs().includes(x.a)?`${so!==null?`Solde ${money(so)} · `:''}${x.a.bloque?'Bloqué':'Disponible'}`:'Fermé'}${x.a.mensuel?` · prévu ${money(+x.a.mensuel)} / mois`:''}${x.r?(accs().includes(x.a)?` · retiré ${money(x.r)}`:` · ${money(x.r)} revenus sur ton compte courant`):''}</div></div><div class="amt">${x.v?money(x.v)+' versés':x.a.mensuel&&isNow?'à venir':'0 €'}</div></div>`}).join('')+'<p class="note">Ton épargne reste à toi. Déplacer de l\'argent entre tes comptes ne change pas ta marge : seul ce que tu mets de côté en plus chaque mois la fait baisser.</p>'}
   if(isNow&&lim>0)h+='<p class="note">Le petit trait vertical marque où on en est dans le mois : si la barre le dépasse, tu dépenses plus vite que prévu.</p>';
   el.innerHTML=h;
   const o=$('#m-out');if(pointText&&pointYm===ym){o.textContent=pointText;o.classList.remove('hide')}
@@ -257,7 +258,7 @@ function summary(){
   t+=cats().map(c=>`- ${c.name} : ${eur.format(sums[c.id]||0)}${c.limit?` / ${eur.format(c.limit)}`:' (pas de limite)'}`).join('\n');
   if(cfg?.income)t+=`\n\nRevenus : ${eur.format(cfg.income)} · Charges fixes : ${eur.format((cfg.fixed||[]).reduce((a,f)=>a+f.amount,0))}`;
   if(cfg?.fixed?.length)t+='\nCharges fixes : '+cfg.fixed.map(f=>`${f.name} ${eur.format(f.amount)}`).join(', ');
-  if(eps.length||accs().length){const ep=epCalc();t+=ep.net<0?`\n\nÉpargne du mois : ${eur.format(-ep.net)} récupérés (plus repris que versé)`:`\n\nÉpargne du mois : ${eur.format(ep.net)} mis de côté`+Object.values(ep.per).map(x=>`\n- ${x.a.name} (${x.a.bloque?'bloqué':'disponible'}${soldeOf(x.a)!==null?', solde '+eur.format(soldeOf(x.a)):''}) : versé ${eur.format(x.v)}${x.a.mensuel?` / prévu ${eur.format(x.a.mensuel)}`:''}${x.r?`, retiré ${eur.format(x.r)}`:''}`).join('')}
+  if(eps.length||accs().length){const ep=epCalc();t+=`\n\nMis de côté ce mois (hors transferts entre comptes) : ${eur.format(ep.net)}`+Object.values(ep.per).map(x=>`\n- ${x.a.name} (${x.a.bloque?'bloqué':'disponible'}${soldeOf(x.a)!==null?', solde '+eur.format(soldeOf(x.a)):''}) : versé ${eur.format(x.v)}${x.a.mensuel?` / prévu ${eur.format(x.a.mensuel)}`:''}${x.r?`, retiré ${eur.format(x.r)}`:''}`).join('')}
   if(ins.length)t+='\n\nRentrées d\'argent ('+eur.format(ins.reduce((a,r)=>a+r.amount,0))+') :\n'+ins.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>`${r.date} · ${kindName(r.kind)}${r.cat?' ('+catOf(r.cat).name+')':''} · +${eur.format(r.amount)}${r.note?' · '+r.note:''}`).join('\n');
   t+='\n\nDétail des dépenses :\n'+exps.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`${e.date} · ${catOf(e.cat).name} · ${eur.format(e.amount)}${e.note?' · '+e.note:''}`).join('\n');
   return t;
