@@ -111,6 +111,8 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 4px}
 .exp .dot.ep{border-radius:2px;background:var(--mute)}
 .exp .v.ep{color:var(--mute)}
 .marge .full{grid-column:1/-1}
+.marge .mnote{font-size:14px;color:var(--mute);line-height:1.4}
+.marge .mnote strong{color:var(--ink)}
 .acct{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding:12px 0}
 .acct>div:first-child{flex:1}
 .acct .nm{font-weight:600}
@@ -232,7 +234,7 @@ function renderMois(){
   }
   const hasSal=ins.some(r=>r.kind==='salaire'),base=(hasSal?0:inc)+inTot-refund;
   const ep=epCalc();
-  if(base>0){const m=base-fixed-ep.net-lim;h+=`<div class="marge"><div>${hasSal?'Rentrées du mois':inTot>0?'Salaire prévu + rentrées':'Salaire prévu'}<span>${money(base)}</span></div><div>Charges fixes<span>− ${money(fixed)}</span></div><div>Limites<span>− ${money(lim)}</span></div><div>Mis de côté<span>${ep.net?'− '+money(ep.net):'0 €'}</span></div><div class="full">${m>=0?'Marge prévue':'Manque prévu'}<span style="${m<0?'color:var(--red)':''}">${money(m)}</span></div></div>`}
+  if(base>0){const m=base-fixed-ep.net-lim,r=base-fixed-ep.net-total;h+=`<div class="marge"><div>${hasSal?'Rentrées du mois':inTot>0?'Salaire prévu + rentrées':'Salaire prévu'}<span>${money(base)}</span></div><div>Charges fixes<span>− ${money(fixed)}</span></div><div>Limites<span>− ${money(lim)}</span></div><div>Mis de côté<span>${ep.net?'− '+money(ep.net):'0 €'}</span></div><div>${m>=0?'Marge prévue':'Manque prévu'}<span style="${m<0?'color:var(--red)':''}">${money(m)}</span></div><div>${r>=0?'Marge réelle':'Manque réel'}<span style="${r<0?'color:var(--red)':''}">${money(r)}</span></div><div class="full mnote">${r<m?`Tu as dépassé tes limites de <strong>${money(m-r)}</strong> : ta marge réelle a baissé d'autant.`:`Marge réelle : ce qui te resterait si tu ne dépensais plus rien d'ici la fin du mois.`}</div></div>`}
   h+=`</div><div class="ai">${sampler?'<button id="m-point">Faire le point avec Claude</button>':''}<button id="m-copy">Copier le résumé du mois</button></div><div class="ai-out hide" id="m-out" aria-live="polite"></div><h2 class="serif">Par domaine</h2>`;
   h+=cats().map(c=>{
     const s=sums[c.id]||0,l=+c.limit||0;
@@ -257,6 +259,7 @@ function summary(){
   let t=`Budget ${monthName(ym)}${isNow?` (jour ${+today().slice(8,10)} sur ${daysIn(ym)})`:''}\nTotal dépensé : ${eur.format(total)}${lim?` sur ${eur.format(lim)} de limites`:''}\n\nPar domaine :\n`;
   t+=cats().map(c=>`- ${c.name} : ${eur.format(sums[c.id]||0)}${c.limit?` / ${eur.format(c.limit)}`:' (pas de limite)'}`).join('\n');
   if(cfg?.income)t+=`\n\nRevenus : ${eur.format(cfg.income)} · Charges fixes : ${eur.format((cfg.fixed||[]).reduce((a,f)=>a+f.amount,0))}`;
+  {const fx=(cfg?.fixed||[]).reduce((a,f)=>a+f.amount,0),hs=ins.some(r=>r.kind==='salaire'),rf=ins.filter(r=>r.kind==='remboursement'&&r.cat).reduce((a,r)=>a+r.amount,0),bs=(hs?0:+cfg?.income||0)+ins.reduce((a,r)=>a+r.amount,0)-rf,en=epCalc().net;if(bs>0)t+=`\nMarge prévue : ${eur.format(bs-fx-en-lim)} · Marge réelle (ce qui reste vraiment) : ${eur.format(bs-fx-en-(total-rf))}`}
   if(cfg?.fixed?.length)t+='\nCharges fixes : '+cfg.fixed.map(f=>`${f.name} ${eur.format(f.amount)}`).join(', ');
   if(eps.length||accs().length){const ep=epCalc();t+=`\n\nMis de côté ce mois (hors transferts entre comptes) : ${eur.format(ep.net)}`+Object.values(ep.per).map(x=>`\n- ${x.a.name} (${x.a.bloque?'bloqué':'disponible'}${soldeOf(x.a)!==null?', solde '+eur.format(soldeOf(x.a)):''}) : versé ${eur.format(x.v)}${x.a.mensuel?` / prévu ${eur.format(x.a.mensuel)}`:''}${x.r?`, retiré ${eur.format(x.r)}`:''}`).join('')}
   if(ins.length)t+='\n\nRentrées d\'argent ('+eur.format(ins.reduce((a,r)=>a+r.amount,0))+') :\n'+ins.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(r=>`${r.date} · ${kindName(r.kind)}${r.cat?' ('+catOf(r.cat).name+')':''} · +${eur.format(r.amount)}${r.note?' · '+r.note:''}`).join('\n');
