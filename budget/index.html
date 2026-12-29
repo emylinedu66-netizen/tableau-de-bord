@@ -111,6 +111,24 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 4px}
 .exp .dot.ep{border-radius:2px;background:var(--mute)}
 .exp .v.ep{color:var(--mute)}
 .marge .full{grid-column:1/-1}
+.bourse{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.bourse .bt{color:var(--mute);font-size:15px}
+.bourse .bv{font-size:36px;line-height:1.1;margin:2px 0 4px}
+.bourse .neg{color:var(--red)}
+.bourse .bs{font-size:15px;color:var(--mute)}.bourse .bs strong{color:var(--ink)}
+.bchart{position:relative;margin:10px 0 4px}.bchart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.bp-real{fill:none;stroke:var(--slate);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.bp-plan{fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:4 4;opacity:.7}
+.bp-proj{fill:none;stroke:var(--slate);stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round;opacity:.8}
+.bp-zero{stroke:var(--red);stroke-width:1;opacity:.5}
+.bp-dot{fill:var(--slate);stroke:var(--panel);stroke-width:2}
+.bp-ax{font-size:11px;fill:var(--mute);font-family:Inter,system-ui,sans-serif}
+.bp-x{stroke:var(--ink);stroke-width:1;opacity:.4}
+.btip{position:absolute;top:-6px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;padding:3px 8px;border-radius:8px;white-space:nowrap;pointer-events:none}
+.bleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
+.bleg i{display:inline-block;width:16px;height:0;vertical-align:middle;margin-right:6px;border-top:2.5px solid var(--slate)}
+.bleg i.lp{border-top:1.5px dashed var(--mute)}.bleg i.lj{border-top:2px dotted var(--slate)}
+.bfoot{font-size:14px;color:var(--mute);margin-top:8px;line-height:1.4}.bfoot strong{color:var(--ink)}
 .marge .mnote{font-size:14px;color:var(--mute);line-height:1.4}
 .marge .mnote strong{color:var(--ink)}
 .acct{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding:12px 0}
@@ -234,7 +252,7 @@ function renderMois(){
   }
   const hasSal=ins.some(r=>r.kind==='salaire'),base=(hasSal?0:inc)+inTot-refund;
   const ep=epCalc();
-  if(base>0){const m=base-fixed-ep.net-lim,r=base-fixed-ep.net-total;h+=`<div class="marge"><div>${hasSal?'Rentrées du mois':inTot>0?'Salaire prévu + rentrées':'Salaire prévu'}<span>${money(base)}</span></div><div>Charges fixes<span>− ${money(fixed)}</span></div><div>Limites<span>− ${money(lim)}</span></div><div>Mis de côté<span>${ep.net?'− '+money(ep.net):'0 €'}</span></div><div>${m>=0?'Marge prévue':'Manque prévu'}<span style="${m<0?'color:var(--red)':''}">${money(m)}</span></div><div>${r>=0?'Marge réelle':'Manque réel'}<span style="${r<0?'color:var(--red)':''}">${money(r)}</span></div><div class="full mnote">${r<m?`Tu as dépassé tes limites de <strong>${money(m-r)}</strong> : ta marge réelle a baissé d'autant.`:`Marge réelle : ce qui te resterait si tu ne dépensais plus rien d'ici la fin du mois.`}</div></div>`}
+  if(base>0||inc>0)h+=bourse({inc,hasSal,fixed,epn:ep.net,lim,isNow,dim,dnow});
   h+=`</div><div class="ai">${sampler?'<button id="m-point">Faire le point avec Claude</button>':''}<button id="m-copy">Copier le résumé du mois</button></div><div class="ai-out hide" id="m-out" aria-live="polite"></div><h2 class="serif">Par domaine</h2>`;
   h+=cats().map(c=>{
     const s=sums[c.id]||0,l=+c.limit||0;
@@ -249,9 +267,42 @@ function renderMois(){
   if(ek.length){const sl=accs().map(soldeOf).filter(v=>v!==null),st=sl.reduce((a,v)=>a+v,0);h+=`<h2 class="serif">Épargne</h2>${sl.length?`<div class="ep-tot">De côté au total : <strong>${money(st)}</strong></div>`:''}`+ek.map(x=>{const so=soldeOf(x.a);return `<div class="acct"><div><div class="nm">${esc(x.a.name)}</div><div class="sub">${accs().includes(x.a)?`${so!==null?`Solde ${money(so)} · `:''}${x.a.bloque?'Bloqué':'Disponible'}`:'Fermé'}${x.a.mensuel?` · prévu ${money(+x.a.mensuel)} / mois`:''}${x.r?(accs().includes(x.a)?` · retiré ${money(x.r)}`:` · ${money(x.r)} revenus sur ton compte courant`):''}</div></div><div class="amt">${x.v?money(x.v)+' versés':x.a.mensuel&&isNow?'à venir':'0 €'}</div></div>`}).join('')+'<p class="note">Ton épargne reste à toi. Déplacer de l\'argent entre tes comptes ne change pas ta marge : seul ce que tu mets de côté en plus chaque mois la fait baisser.</p>'}
   if(isNow&&lim>0)h+='<p class="note">Le petit trait vertical marque où on en est dans le mois : si la barre le dépasse, tu dépenses plus vite que prévu.</p>';
   el.innerHTML=h;
+  bourseHover();
   const o=$('#m-out');if(pointText&&pointYm===ym){o.textContent=pointText;o.classList.remove('hide')}
 }
 
+function bourse(o){
+  const S0=(o.hasSal?0:o.inc)-o.fixed-o.epn,last=o.isNow?o.dnow:(o.dnow?o.dim:0);if(!last)return '';
+  const day=d=>ym+'-'+pad(d),pts=[];let v=S0,out=0;
+  for(let d=1;d<=last;d++){const k=day(d);for(const r of ins)if(r.date===k)v+=r.amount;for(const e of exps)if(e.date===k){v-=+e.amount||0;out+=+e.amount||0}pts.push(v)}
+  for(const r of ins)if(r.kind==='remboursement')out-=r.amount;
+  const now=pts[pts.length-1],plan=d=>S0-o.lim*d/o.dim,planEnd=S0-o.lim;
+  const left=o.dim-last,proj=o.isNow?now-out/last*left:now;
+  const lo=Math.min(0,...pts,planEnd,proj),hi=Math.max(S0,...pts),W=320,H=150,L=4,Rr=4,T=10,B=22;
+  const x=d=>L+(d-1)/(o.dim-1)*(W-L-Rr),y=v=>T+(hi-v)/((hi-lo)||1)*(H-T-B);
+  const path=pts.map((v,i)=>(i?'L':'M')+x(i+1).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  const pp=`M${x(1)} ${y(plan(1)).toFixed(1)} L${x(o.dim)} ${y(planEnd).toFixed(1)}`;
+  const pj=o.isNow&&left>0?`<path d="M${x(last).toFixed(1)} ${y(now).toFixed(1)} L${x(o.dim)} ${y(proj).toFixed(1)}" class="bp-proj"/>`:'';
+  const z=lo<0?`<line x1="${L}" x2="${W-Rr}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" class="bp-zero"/>`:'';
+  const ahead=now-plan(last);
+  return `<div class="bourse"><div class="bt">${o.isNow?'Dans ta bourse aujourd\'hui':'Il est resté dans ta bourse'}</div><div class="bv serif${now<0?' neg':''}">${money(now)}</div>
+  ${o.isNow&&left>0?`<div class="bs">Au rythme actuel, il te restera environ <strong${proj<0?' class="neg"':''}>${money(proj)}</strong> le ${o.dim}. Prévu : ${money(planEnd)}.</div>`:''}
+  <div class="bchart" data-d="${esc(JSON.stringify({pts,dim:o.dim,W,L,Rr}))}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution de ta bourse jour par jour : départ ${money(S0)}, aujourd'hui ${money(now)}, prévu au ${o.dim} ${money(planEnd)}">
+  ${z}<path d="${pp}" class="bp-plan"/>${pj}<path d="${path}" class="bp-real"/><circle cx="${x(last).toFixed(1)}" cy="${y(now).toFixed(1)}" r="4.5" class="bp-dot"/>
+  <text x="${L}" y="${H-6}" class="bp-ax">1</text><text x="${x(Math.ceil(o.dim/2)).toFixed(1)}" y="${H-6}" text-anchor="middle" class="bp-ax">${Math.ceil(o.dim/2)}</text><text x="${W-Rr}" y="${H-6}" text-anchor="end" class="bp-ax">${o.dim}</text>
+  <line class="bp-x hide" y1="${T}" y2="${H-B}"/></svg><div class="btip hide"></div></div>
+  <div class="bleg"><span><i class="lr"></i>Ta bourse</span><span><i class="lp"></i>Rythme prévu</span>${pj?'<span><i class="lj"></i>Si tu continues comme ça</span>':''}</div>
+  <div class="bfoot">Départ ${money(S0)} : ${o.hasSal?'ton salaire arrive en cours de mois':'salaire '+money(o.inc)} − charges fixes ${money(o.fixed)}${o.epn?' − mis de côté '+money(o.epn):''}. ${ahead>=0?`Tu as <strong>${money(ahead)} d'avance</strong> sur le rythme prévu.`:`Tu as <strong class="neg">${money(-ahead)} de retard</strong> sur le rythme prévu.`}</div></div>`;
+}
+function bourseHover(){
+  const c=document.querySelector('.bchart');if(!c)return;const d=JSON.parse(c.dataset.d);
+  const svg=c.querySelector('svg'),ln=c.querySelector('.bp-x'),tip=c.querySelector('.btip');
+  const show=ev=>{const r=svg.getBoundingClientRect(),fx=(ev.clientX-r.left)/r.width*d.W;let i=Math.round((fx-d.L)/(d.W-d.L-d.Rr)*(d.dim-1));i=Math.max(0,Math.min(d.pts.length-1,i));
+    const xx=d.L+i/(d.dim-1)*(d.W-d.L-d.Rr);ln.setAttribute('x1',xx);ln.setAttribute('x2',xx);ln.classList.remove('hide');
+    tip.textContent=`${i+1} ${new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1).toLocaleDateString('fr-FR',{month:'short'})} : ${money(d.pts[i])}`;tip.classList.remove('hide');tip.style.left=Math.min(Math.max(xx/d.W*100,12),88)+'%'};
+  const hide=()=>{ln.classList.add('hide');tip.classList.add('hide')};
+  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',hide);
+}
 function summary(){
   const sums={};for(const e of exps){const c=catOf(e.cat).id;sums[c]=(sums[c]||0)+e.amount}
   const total=exps.reduce((a,e)=>a+e.amount,0),lim=cats().reduce((a,c)=>a+(+c.limit||0),0);
